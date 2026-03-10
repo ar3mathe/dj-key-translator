@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DJ Key Translator</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg:        #0d0d0f;
+      --surface:   #15151a;
+      --surface2:  #1c1c23;
+      --border:    #252530;
+      --border2:   #32323f;
+      --accent:    #7c5cfc;
+      --accent-dim:#3d2e80;
+      --teal:      #00cfaa;
+      --teal-dim:  #00634f;
+      --text:      #f0f0f4;
+      --text-2:    #9090a8;
+      --text-3:    #5a5a6e;
+      --red:       #f06070;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px 60px;
+    }
+
+    /* ── Header ── */
+    .header {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+    .header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      background: linear-gradient(135deg, #f0f0f4 0%, #9090a8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    .header p {
+      font-size: 13px;
+      color: var(--text-3);
+      margin-top: 4px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      width: 100%;
+      max-width: 680px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-3);
+      margin-bottom: 18px;
+    }
+
+    /* ── Mode Toggle ── */
+    .mode-toggle {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 4px;
+      width: fit-content;
+    }
+    .mode-btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 13px;
+      font-weight: 500;
+      padding: 7px 16px;
+      border-radius: 7px;
+      border: none;
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+      white-space: nowrap;
+    }
+    .mode-btn.active {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    /* ── Input Row ── */
+    .input-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    #keyInput {
+      font-family: 'Inter', sans-serif;
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: 1px;
+      width: 120px;
+      padding: 10px 14px;
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      background: var(--surface2);
+      color: var(--text);
+      outline: none;
+      text-align: center;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+    #keyInput:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-dim);
+    }
+    #keyInput::placeholder { color: var(--text-3); font-weight: 400; font-size: 16px; }
+    .arrow-icon { color: var(--text-3); font-size: 18px; flex-shrink: 0; }
+    #error {
+      font-size: 13px;
+      color: var(--red);
+      display: none;
+    }
+    #error.show { display: block; }
+
+    /* ── Result ── */
+    #resultCard {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 12px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+      display: none;
+    }
+    #resultCard.show { display: block; }
+    #resultLabel { font-size: 11px; color: var(--text-3); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.8px; }
+    #resultKey { font-size: 48px; font-weight: 700; letter-spacing: -1px; color: var(--text); line-height: 1; }
+    #resultType { font-size: 15px; color: var(--text-2); margin-top: 4px; }
+
+    /* ── Compat keys ── */
+    #compatSection { display: none; }
+    #compatSection.show { display: block; }
+    .compat-label { font-size: 12px; color: var(--text-3); margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.8px; }
+    .compat-keys { display: flex; flex-wrap: wrap; gap: 8px; }
+    .compat-key {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 8px;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .compat-key:hover { border-color: var(--accent); background: #1f1f2a; }
+    .compat-key .c-cam { font-size: 11px; color: var(--text-3); }
+    .compat-key .c-note { font-size: 18px; font-weight: 700; color: var(--text); }
+    .compat-key .c-reason { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+    .compat-key.energy { border-color: var(--teal-dim); }
+    .compat-key.energy .c-cam { color: var(--teal); }
+    .compat-key.energy:hover { border-color: var(--teal); }
+
+    /* Examples */
+    .examples { font-size: 13px; color: var(--text-3); margin-top: 16px; }
+    .examples span {
+      cursor: pointer;
+      color: var(--text-2);
+      border-bottom: 1px dashed var(--border2);
+      transition: color 0.12s;
+    }
+    .examples span:hover { color: var(--accent); }
+
+    /* ── Piano card ── */
+    .piano-card { overflow-x: auto; }
+
+    .piano-wrapper {
+      position: relative;
+      display: flex;
+      justify-content: center;
+      margin-bottom: 20px;
+      min-width: fit-content;
+    }
+
+    .piano-keys {
+      position: relative;
+      display: flex;
+      height: 150px;
+      user-select: none;
+    }
+
+    /* White keys */
+    .key-white {
+      position: relative;
+      width: 38px;
+      height: 150px;
+      background: #d8d8e0;
+      border: 1px solid #888;
+      border-radius: 0 0 6px 6px;
+      cursor: pointer;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+      padding-bottom: 8px;
+      transition: background 0.05s;
+      z-index: 1;
+    }
+    .key-white:hover { background: #c8c8d8; }
+    .key-white.pressed { background: #b0a8ff; border-color: var(--accent); }
+    .key-white .key-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: #666;
+      pointer-events: none;
+    }
+    .key-white.pressed .key-label { color: var(--accent); }
+
+    /* Black keys */
+    .key-black {
+      position: absolute;
+      width: 24px;
+      height: 95px;
+      background: #111118;
+      border: 1px solid #000;
+      border-radius: 0 0 4px 4px;
+      cursor: pointer;
+      z-index: 2;
+      transition: background 0.05s;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      padding-bottom: 6px;
+    }
+    .key-black:hover { background: #222230; }
+    .key-black.pressed { background: #5a4acc; border-color: var(--accent); }
+    .key-black .key-label {
+      font-size: 9px;
+      font-weight: 600;
+      color: #555;
+      pointer-events: none;
+    }
+    .key-black.pressed .key-label { color: #c8beff; }
+
+    /* ── Playing display ── */
+    .piano-info {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .playing-note {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .playing-note .p-label { font-size: 12px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.8px; }
+    .playing-note .p-note { font-size: 28px; font-weight: 700; color: var(--text); min-width: 60px; }
+
+    .key-detect {
+      flex: 1;
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 10px;
+      padding: 12px 16px;
+      min-width: 200px;
+    }
+    .detect-top {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .detect-label { font-size: 11px; color: var(--text-3); text-transform: uppercase; letter-spacing: 0.8px; }
+    .detect-key { font-size: 22px; font-weight: 700; color: var(--teal); }
+    .detect-cam { font-size: 14px; color: var(--text-2); }
+    .detect-hint { font-size: 12px; color: var(--text-3); }
+
+    .confidence-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .confidence-fill {
+      height: 100%;
+      background: var(--teal);
+      border-radius: 2px;
+      transition: width 0.4s ease;
+    }
+
+    .btn-clear {
+      font-family: 'Inter', sans-serif;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 7px 14px;
+      border-radius: 8px;
+      border: 1px solid var(--border2);
+      background: transparent;
+      color: var(--text-2);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s;
+      flex-shrink: 0;
+    }
+    .btn-clear:hover { border-color: var(--red); color: var(--red); }
+
+    /* ── Keyboard hint ── */
+    .kb-hint {
+      font-size: 11px;
+      color: var(--text-3);
+      text-align: center;
+      margin-top: 12px;
+    }
+    .kb-hint kbd {
+      background: var(--surface2);
+      border: 1px solid var(--border2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: 'Inter', sans-serif;
+      font-size: 10px;
+      color: var(--text-2);
+    }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+  </style>
+</head>
+<body>
+
+<div class="header">
+  <h1>DJ Key Translator</h1>
+  <p>Camelot &amp; Musical Keys</p>
+</div>
+
+<!-- ── Translator Card ── -->
+<div class="card">
+  <div class="card-title">Key Translator</div>
+  <div class="mode-toggle">
+    <button class="mode-btn active" id="btnCamelot" onclick="setMode('camelot')">Camelot → Key</button>
+    <button class="mode-btn"        id="btnKey"     onclick="setMode('key')">Key → Camelot</button>
+  </div>
+
+  <div class="input-row">
+    <input id="keyInput" type="text" maxlength="8" placeholder="7B" autocomplete="off" spellcheck="false" />
+    <span class="arrow-icon">→</span>
+    <div id="error" class="error">not found</div>
+  </div>
+
+  <div id="resultCard">
+    <div id="resultLabel" class="result-label">Musical Key</div>
+    <div id="resultKey"></div>
+    <div id="resultType"></div>
+  </div>
+
+  <div id="compatSection">
+    <div class="compat-label">Compatible to mix</div>
+    <div id="compatKeys" class="compat-keys"></div>
+  </div>
+
+  <div class="examples" id="exCamelot">Try: <span onclick="setKey('1A')">1A</span>, <span onclick="setKey('7B')">7B</span>, <span onclick="setKey('11A')">11A</span>, <span onclick="setKey('4B')">4B</span>, <span onclick="setKey('12A')">12A</span></div>
+  <div class="examples" id="exKey" style="display:none">Try: <span onclick="setKey('Db')">Db</span>, <span onclick="setKey('F#m')">F#m</span>, <span onclick="setKey('Bb')">Bb</span>, <span onclick="setKey('Am')">Am</span>, <span onclick="setKey('G#m')">G#m</span></div>
+</div>
+
+<!-- ── Piano Card ── -->
+<div class="card piano-card">
+  <div class="card-title">Playable Piano</div>
+
+  <div class="piano-wrapper">
+    <div class="piano-keys" id="pianoKeys"></div>
+  </div>
+
+  <div class="piano-info">
+    <div class="playing-note">
+      <div>
+        <div class="p-label">Playing</div>
+        <div class="p-note" id="playingNote">—</div>
+      </div>
+    </div>
+
+    <div class="key-detect" id="keyDetect">
+      <div class="detect-top">
+        <span class="detect-label">Detected Key</span>
+        <span class="detect-key" id="detectKey">—</span>
+        <span class="detect-cam" id="detectCam"></span>
+      </div>
+      <div class="detect-hint" id="detectHint">Play 3+ different notes</div>
+      <div class="confidence-bar"><div class="confidence-fill" id="confFill" style="width:0%"></div></div>
+    </div>
+
+    <button class="btn-clear" onclick="clearPiano()">Clear</button>
+  </div>
+
+  <div class="kb-hint">
+    Keyboard: <kbd>A</kbd>–<kbd>J</kbd> white keys (C3–B3) &nbsp;·&nbsp;
+    <kbd>K</kbd>–<kbd>;</kbd> white keys (C4–E4) &nbsp;·&nbsp;
+    <kbd>W</kbd> <kbd>E</kbd> <kbd>T</kbd> <kbd>Y</kbd> <kbd>U</kbd> black keys (C#3–A#3)
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+//  TRANSLATOR DATA
+// ═══════════════════════════════════════════════════════════════
+const wheel = {
+  "1A":  { key: "A minor",  short: "Am"  }, "1B":  { key: "C major",  short: "C"   },
+  "2A":  { key: "E minor",  short: "Em"  }, "2B":  { key: "G major",  short: "G"   },
+  "3A":  { key: "B minor",  short: "Bm"  }, "3B":  { key: "D major",  short: "D"   },
+  "4A":  { key: "F♯ minor", short: "F♯m" }, "4B":  { key: "A major",  short: "A"   },
+  "5A":  { key: "C♯ minor", short: "C♯m" }, "5B":  { key: "E major",  short: "E"   },
+  "6A":  { key: "G♯ minor", short: "G♯m" }, "6B":  { key: "B major",  short: "B"   },
+  "7A":  { key: "E♭ minor", short: "E♭m" }, "7B":  { key: "F♯ major", short: "F♯"  },
+  "8A":  { key: "B♭ minor", short: "B♭m" }, "8B":  { key: "D♭ major", short: "D♭"  },
+  "9A":  { key: "F minor",  short: "Fm"  }, "9B":  { key: "A♭ major", short: "A♭"  },
+  "10A": { key: "C minor",  short: "Cm"  }, "10B": { key: "E♭ major", short: "E♭"  },
+  "11A": { key: "G minor",  short: "Gm"  }, "11B": { key: "B♭ major", short: "B♭"  },
+  "12A": { key: "D minor",  short: "Dm"  }, "12B": { key: "F major",  short: "F"   },
+};
+
+const keyToCamelot = {
+  "c":"1B","g":"2B","d":"3B","a":"4B","e":"5B","b":"6B",
+  "f#":"7B","gb":"7B","db":"8B","c#":"8B","ab":"9B","g#":"9B",
+  "eb":"10B","d#":"10B","bb":"11B","a#":"11B","f":"12B",
+  "am":"1A","em":"2A","bm":"3A","f#m":"4A","gbm":"4A",
+  "c#m":"5A","dbm":"5A","g#m":"6A","abm":"6A",
+  "ebm":"7A","d#m":"7A","bbm":"8A","a#m":"8A",
+  "fm":"9A","cm":"10A","gm":"11A","dm":"12A",
+};
+
+function normalizeKey(raw) {
+  return raw.trim()
+    .replace(/♭/g,'b').replace(/♯/g,'#')
+    .replace(/\s*(major|maj)\s*/gi,'')
+    .replace(/\s*(minor|min)\s*/gi,'m')
+    .replace(/\s+/g,'')
+    .toLowerCase();
+}
+
+function getCompat(cam) {
+  const num = parseInt(cam);
+  const letter = cam.replace(/\d+/g,'');
+  const alt = letter === 'A' ? 'B' : 'A';
+  const prev = num === 1 ? 12 : num - 1;
+  const next = num === 12 ? 1 : num + 1;
+  return [
+    { cam: `${prev}${letter}`, reason: "−1 step" },
+    { cam: `${next}${letter}`, reason: "+1 step" },
+    { cam: `${num}${alt}`,     reason: "relative" },
+    { cam: `${prev}${alt}`,    reason: "energy ↑", energy: true },
+    { cam: `${next}${alt}`,    reason: "energy ↓", energy: true },
+  ];
+}
+
+// ── Translator UI ─────────────────────────────────────────────
+let mode = 'camelot';
+const inputEl       = document.getElementById('keyInput');
+const resultCard    = document.getElementById('resultCard');
+const resultLabel   = document.getElementById('resultLabel');
+const resultKey     = document.getElementById('resultKey');
+const resultType    = document.getElementById('resultType');
+const compatSection = document.getElementById('compatSection');
+const compatKeysEl  = document.getElementById('compatKeys');
+const errorEl       = document.getElementById('error');
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnCamelot').classList.toggle('active', m === 'camelot');
+  document.getElementById('btnKey').classList.toggle('active', m === 'key');
+  inputEl.placeholder = m === 'camelot' ? '7B' : 'Am';
+  document.getElementById('exCamelot').style.display = m === 'camelot' ? '' : 'none';
+  document.getElementById('exKey').style.display      = m === 'key'     ? '' : 'none';
+  inputEl.value = '';
+  clearResult();
+  inputEl.focus();
+}
+
+function clearResult() {
+  errorEl.classList.remove('show');
+  resultCard.classList.remove('show');
+  compatSection.classList.remove('show');
+}
+
+function showResult(bigText, smallText, camCode) {
+  resultLabel.textContent = mode === 'camelot' ? 'Musical Key' : 'Camelot Code';
+  resultKey.textContent   = bigText;
+  resultType.textContent  = smallText;
+  resultCard.classList.add('show');
+
+  compatKeysEl.innerHTML = '';
+  getCompat(camCode).forEach(({ cam, reason, energy }) => {
+    const w = wheel[cam]; if (!w) return;
+    const div = document.createElement('div');
+    div.className = 'compat-key' + (energy ? ' energy' : '');
+    div.innerHTML = `<span class="c-cam">${cam}</span><span class="c-note">${w.short}</span><span class="c-reason">${reason}</span>`;
+    div.title = w.key;
+    div.onclick = () => { setKey(mode === 'camelot' ? cam : w.short); };
+    compatKeysEl.appendChild(div);
+  });
+  compatSection.classList.add('show');
+}
+
+function translate(raw) {
+  clearResult();
+  if (!raw.trim()) return;
+  if (mode === 'camelot') {
+    const val = raw.trim().toUpperCase();
+    const entry = wheel[val];
+    if (!entry) { if (val.length >= 2) errorEl.classList.add('show'); return; }
+    showResult(entry.short, entry.key, val);
+  } else {
+    const norm = normalizeKey(raw);
+    const cam  = keyToCamelot[norm];
+    if (!cam) { if (raw.trim().length >= 1) errorEl.classList.add('show'); return; }
+    showResult(cam, wheel[cam].key, cam);
+  }
+}
+
+function setKey(val) {
+  inputEl.value = val;
+  translate(val);
+  inputEl.focus();
+}
+
+inputEl.addEventListener('input',   () => translate(inputEl.value));
+inputEl.addEventListener('keydown', e => { if (e.key === 'Enter') translate(inputEl.value); });
+
+
+// ═══════════════════════════════════════════════════════════════
+//  PIANO
+// ═══════════════════════════════════════════════════════════════
+
+// Note name → pitch class (0=C … 11=B)
+const NOTE_NAMES = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+
+// Two octaves: C3(midi 48) to B4(midi 71)
+// White key notes (midi numbers)
+const WHITE_NOTES = [
+  48,50,52,53,55,57,59,  // C3 D3 E3 F3 G3 A3 B3
+  60,62,64,65,67,69,71   // C4 D4 E4 F4 G4 A4 B4
+];
+// Black key {midi, whiteIndex (position between white keys)}
+// Position = left offset = whiteIndex * 38 + 38 - 12 (center on right side of white)
+const BLACK_NOTES = [
+  { midi: 49, pos: 0 },  // C#3 between white[0] and white[1]
+  { midi: 51, pos: 1 },  // D#3
+  { midi: 54, pos: 3 },  // F#3
+  { midi: 56, pos: 4 },  // G#3
+  { midi: 58, pos: 5 },  // A#3
+  { midi: 61, pos: 7 },  // C#4
+  { midi: 63, pos: 8 },  // D#4
+  { midi: 66, pos: 10 }, // F#4
+  { midi: 68, pos: 11 }, // G#4
+  { midi: 70, pos: 12 }, // A#4
+];
+
+// Keyboard map: key code → midi
+const KB_MAP = {
+  'KeyA':49-1,'KeyS':50,'KeyD':52,'KeyF':53,'KeyG':55,'KeyH':57,'KeyJ':59,
+  // remap: a=C3, s=D3, d=E3, f=F3, g=G3, h=A3, j=B3
+  'KeyK':60,'KeyL':62,'Semicolon':64,
+  // k=C4, l=D4, ;=E4
+  'KeyW':49,'KeyE':51,'KeyT':54,'KeyY':56,'KeyU':58,
+  // w=C#3, e=D#3, t=F#3, y=G#3, u=A#3
+};
+// Fix: a=C3=48
+const KB_MAP2 = {
+  'KeyA':48,'KeyS':50,'KeyD':52,'KeyF':53,'KeyG':55,'KeyH':57,'KeyJ':59,
+  'KeyK':60,'KeyL':62,'Semicolon':64,
+  'KeyW':49,'KeyE':51,'KeyT':54,'KeyY':56,'KeyU':58,
+};
+
+function midiToFreq(midi) { return 440 * Math.pow(2, (midi - 69) / 12); }
+function midiToName(midi) {
+  const oct = Math.floor(midi / 12) - 1;
+  return NOTE_NAMES[midi % 12] + oct;
+}
+
+// ── Web Audio ─────────────────────────────────────────────────
+let audioCtx = null;
+function getCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playNote(midi) {
+  const ctx  = getCtx();
+  const freq = midiToFreq(midi);
+  const now  = ctx.currentTime;
+
+  const master = ctx.createGain();
+  master.connect(ctx.destination);
+
+  // Fundamental (triangle wave — slightly muted, piano-like)
+  const osc1 = ctx.createOscillator();
+  const g1   = ctx.createGain();
+  osc1.type = 'triangle';
+  osc1.frequency.value = freq;
+  osc1.connect(g1); g1.connect(master);
+  g1.gain.value = 0.22;
+
+  // 2nd harmonic (sine, quieter)
+  const osc2 = ctx.createOscillator();
+  const g2   = ctx.createGain();
+  osc2.type = 'sine';
+  osc2.frequency.value = freq * 2;
+  osc2.connect(g2); g2.connect(master);
+  g2.gain.value = 0.08;
+
+  // 3rd harmonic
+  const osc3 = ctx.createOscillator();
+  const g3   = ctx.createGain();
+  osc3.type = 'sine';
+  osc3.frequency.value = freq * 3;
+  osc3.connect(g3); g3.connect(master);
+  g3.gain.value = 0.04;
+
+  // ADSR on master
+  master.gain.setValueAtTime(0, now);
+  master.gain.linearRampToValueAtTime(0.7, now + 0.008);   // fast attack
+  master.gain.exponentialRampToValueAtTime(0.35, now + 0.1); // decay
+  master.gain.setValueAtTime(0.35, now + 0.1);
+  master.gain.exponentialRampToValueAtTime(0.001, now + 1.8); // release
+
+  [osc1, osc2, osc3].forEach(o => { o.start(now); o.stop(now + 1.8); });
+}
+
+// ── Build piano DOM ───────────────────────────────────────────
+const pianoEl = document.getElementById('pianoKeys');
+
+// White keys
+WHITE_NOTES.forEach((midi, i) => {
+  const el = document.createElement('div');
+  el.className = 'key-white';
+  el.dataset.midi = midi;
+  const name = NOTE_NAMES[midi % 12];
+  el.innerHTML = `<span class="key-label">${name}</span>`;
+  el.addEventListener('mousedown', e => { e.preventDefault(); triggerNote(midi, el); });
+  pianoEl.appendChild(el);
+});
+
+// Black keys (positioned absolutely)
+BLACK_NOTES.forEach(({ midi, pos }) => {
+  const el = document.createElement('div');
+  el.className = 'key-black';
+  el.dataset.midi = midi;
+  const name = NOTE_NAMES[midi % 12];
+  el.innerHTML = `<span class="key-label">${name}</span>`;
+  // left = pos * whiteKeyWidth + (whiteKeyWidth - blackKeyWidth/2) - blackKeyWidth/2
+  el.style.left = (pos * 38 + 38 - 12) + 'px';
+  el.style.top = '0';
+  el.addEventListener('mousedown', e => { e.preventDefault(); triggerNote(midi, el); });
+  pianoEl.appendChild(el);
+});
+
+// ── Note trigger & detection ──────────────────────────────────
+const playingNoteEl = document.getElementById('playingNote');
+const detectKeyEl   = document.getElementById('detectKey');
+const detectCamEl   = document.getElementById('detectCam');
+const detectHintEl  = document.getElementById('detectHint');
+const confFillEl    = document.getElementById('confFill');
+
+let playedPitchClasses = []; // rolling list of last 16 pitch classes
+const pressedKeys = new Set();
+
+function triggerNote(midi, el) {
+  playNote(midi);
+  recordNote(midi);
+  showPlayingNote(midi);
+  flashKey(el);
+}
+
+function showPlayingNote(midi) {
+  playingNoteEl.textContent = midiToName(midi);
+}
+
+function flashKey(el) {
+  el.classList.add('pressed');
+  setTimeout(() => el.classList.remove('pressed'), 400);
+}
+
+function recordNote(midi) {
+  const pc = midi % 12;
+  playedPitchClasses.push(pc);
+  if (playedPitchClasses.length > 16) playedPitchClasses.shift();
+  updateDetection();
+}
+
+// ── Key detection algorithm ───────────────────────────────────
+// Major scale semitone pattern (from root): [0,2,4,5,7,9,11]
+const MAJOR_MASK = [1,0,1,0,1,1,0,1,0,1,0,1];
+const MINOR_MASK = [1,0,1,1,0,1,0,1,1,0,1,0]; // natural minor (W H W W H W W)
+
+// Pitch class names in order
+const PC_NAMES_MAJOR = ['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
+const PC_NAMES_MINOR = ['C','C#','D','Eb','E','F','F#','G','G#','A','Bb','B'];
+
+function updateDetection() {
+  const distinct = [...new Set(playedPitchClasses)];
+  if (distinct.length < 3) {
+    detectKeyEl.textContent = '—';
+    detectCamEl.textContent = '';
+    detectHintEl.textContent = `Play ${3 - distinct.length} more different note${3 - distinct.length !== 1 ? 's' : ''}`;
+    confFillEl.style.width = '0%';
+    return;
+  }
+
+  let best = null, bestScore = -1;
+  for (let root = 0; root < 12; root++) {
+    for (const [mask, isMajor] of [[MAJOR_MASK, true], [MINOR_MASK, false]]) {
+      // Build set of pitch classes in this key
+      const inKey = new Set();
+      for (let i = 0; i < 12; i++) { if (mask[i]) inKey.add((root + i) % 12); }
+      // Score = number of distinct played notes that fit
+      let score = 0;
+      for (const pc of distinct) { if (inKey.has(pc)) score++; }
+      // Bonus for root being played
+      if (distinct.includes(root)) score += 0.5;
+      if (score > bestScore) {
+        bestScore = score;
+        best = { root, isMajor, inKey };
+      }
+    }
+  }
+
+  if (!best) return;
+
+  const nameList = best.isMajor ? PC_NAMES_MAJOR : PC_NAMES_MINOR;
+  const rootName = nameList[best.root];
+  const keyStr   = best.isMajor ? rootName : rootName + 'm';
+  const norm     = keyStr.toLowerCase().replace('♭','b').replace('♯','#');
+  const cam      = keyToCamelot[norm] || keyToCamelot[norm.replace('#','#')] || '';
+  const conf     = Math.min(100, Math.round((bestScore / distinct.length) * 100));
+
+  const fullName = best.isMajor ? `${rootName} major` : `${rootName} minor`;
+  detectKeyEl.textContent = best.isMajor ? rootName : `${rootName}m`;
+  detectCamEl.textContent = cam ? `(${cam})` : '';
+  detectHintEl.textContent = `${fullName} · ${Math.round(conf)}% match`;
+  confFillEl.style.width = conf + '%';
+}
+
+function clearPiano() {
+  playedPitchClasses = [];
+  playingNoteEl.textContent = '—';
+  detectKeyEl.textContent = '—';
+  detectCamEl.textContent = '';
+  detectHintEl.textContent = 'Play 3+ different notes';
+  confFillEl.style.width = '0%';
+}
+
+// ── Keyboard input ────────────────────────────────────────────
+document.addEventListener('keydown', e => {
+  // Don't fire if typing in input
+  if (e.target === inputEl) return;
+  if (e.repeat) return;
+  const midi = KB_MAP2[e.code];
+  if (midi === undefined) return;
+  pressedKeys.add(e.code);
+  const el = document.querySelector(`.key-white[data-midi="${midi}"], .key-black[data-midi="${midi}"]`);
+  triggerNote(midi, el);
+});
+
+document.addEventListener('keyup', e => {
+  pressedKeys.delete(e.code);
+});
+</script>
+</body>
+</html>
